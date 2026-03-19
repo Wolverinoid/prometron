@@ -13,6 +13,7 @@ import (
 // Result holds the raw metrics text and metadata from one scrape.
 type Result struct {
 	Address  string
+	Instance string // container name (swarm) or address if not set
 	JobName  string
 	Body     []byte
 	Healthy  bool
@@ -23,9 +24,10 @@ type Result struct {
 
 // Target is a scrape target with its state.
 type Target struct {
-	Address   string
-	JobName   string
-	ScrapeURL string
+	Address    string
+	Instance   string // container name (swarm) or falls back to Address
+	JobName    string
+	ScrapeURL  string
 	Username   string // optional HTTP Basic Auth
 	Password   string // optional HTTP Basic Auth
 	AuthSource string // "discovery", "job", or "" (none)
@@ -35,6 +37,14 @@ type Target struct {
 	lastScrape     time.Time
 	lastError      string
 	lastDurationMs int64
+}
+
+// instance returns the Instance label value: container name if set, otherwise Address.
+func (t *Target) instance() string {
+	if t.Instance != "" {
+		return t.Instance
+	}
+	return t.Address
 }
 
 func (t *Target) SetResult(healthy bool, lastErr string, dur time.Duration) {
@@ -112,6 +122,7 @@ func (s *Scraper) Scrape(ctx context.Context, target *Target) Result {
 		target.SetResult(false, err.Error(), dur)
 		return Result{
 			Address:   target.Address,
+			Instance:  target.instance(),
 			JobName:   target.JobName,
 			Healthy:   false,
 			ScrapedAt: time.Now(),
@@ -128,6 +139,7 @@ func (s *Scraper) Scrape(ctx context.Context, target *Target) Result {
 	target.SetResult(true, "", dur)
 	return Result{
 		Address:   target.Address,
+		Instance:  target.instance(),
 		JobName:   target.JobName,
 		Body:      body,
 		Healthy:   true,

@@ -139,6 +139,7 @@ func (s *Server) scrapeJob(ctx context.Context, job *JobState) {
 		}
 		targets[i] = &scraper.Target{
 			Address:    d.Address,
+			Instance:   d.TaskName, // container name for swarm; empty for other modes (falls back to Address)
 			JobName:    job.cfg.Name,
 			ScrapeURL:  fmt.Sprintf("http://%s%s", d.Address, job.cfg.Scrape.Path),
 			Username:   username,

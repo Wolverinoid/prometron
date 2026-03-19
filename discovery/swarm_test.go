@@ -6,7 +6,7 @@ import (
 )
 
 func TestSwarm_Stale(t *testing.T) {
-	s := NewSwarm("nonexistent_service_xyz", 8000)
+	s := NewSwarm("nonexistent_service_xyz", 8000, "")
 	s.last = []Target{{Address: "10.0.1.1:8000"}}
 
 	targets, err := s.Targets(context.Background())
@@ -19,7 +19,7 @@ func TestSwarm_Stale(t *testing.T) {
 }
 
 func TestSwarm_EmptyStale(t *testing.T) {
-	s := NewSwarm("nonexistent_service_xyz", 8000)
+	s := NewSwarm("nonexistent_service_xyz", 8000, "")
 	targets, err := s.Targets(context.Background())
 	if err == nil {
 		t.Skip("unexpected successful resolution")

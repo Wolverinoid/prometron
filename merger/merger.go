@@ -32,6 +32,12 @@ func Merge(results []scraper.Result, extraLabels map[string]string) ([]byte, err
 			continue
 		}
 
+		// Use container name as instance if available, otherwise fall back to address.
+		instance := r.Instance
+		if instance == "" {
+			instance = r.Address
+		}
+
 		for _, mf := range families {
 			name := mf.GetName()
 
@@ -49,7 +55,7 @@ func Merge(results []scraper.Result, extraLabels map[string]string) ([]byte, err
 
 			// Write each metric sample with injected labels.
 			for _, m := range mf.Metric {
-				injectLabels(m, r.JobName, r.Address, extraLabels)
+				injectLabels(m, r.JobName, instance, extraLabels)
 				line, err := formatMetric(name, mf.GetType(), m)
 				if err != nil {
 					continue

@@ -64,7 +64,7 @@ func buildDiscoverer(cfg config.DiscoveryConfig) (discovery.Discoverer, error) {
 	case "dns":
 		return discovery.NewDNS(cfg.Name, cfg.Port, cfg.BasicAuth.Username, cfg.BasicAuth.Password), nil
 	case "swarm":
-		return discovery.NewSwarm(cfg.Service, cfg.Port), nil
+		return discovery.NewSwarm(cfg.Service, cfg.Port, cfg.Environment), nil
 	case "file":
 		return discovery.NewFile(cfg.Path), nil
 	default:
