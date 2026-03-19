@@ -13,7 +13,7 @@ import (
 )
 
 // Merge combines multiple scrape results into a single Prometheus exposition
-// text, deduplicating HELP/TYPE lines and injecting instance/job/extra labels.
+// text, deduplicating HELP/TYPE lines and injecting container/job/extra labels.
 func Merge(results []scraper.Result, extraLabels map[string]string) ([]byte, error) {
 	// Track which metric families we've already written HELP/TYPE for.
 	seenHelp := make(map[string]bool)
@@ -78,7 +78,7 @@ func parseMetrics(data []byte) (map[string]*dto.MetricFamily, error) {
 	return families, nil
 }
 
-// injectLabels adds instance, job, and extra labels to a metric.
+// injectLabels adds container, job, and extra labels to a metric.
 func injectLabels(m *dto.Metric, job, instance string, extra map[string]string) {
 	labels := m.Label
 
@@ -99,8 +99,8 @@ func injectLabels(m *dto.Metric, job, instance string, extra map[string]string) 
 	jobKey := "job"
 	newLabels = append(newLabels, &dto.LabelPair{Name: &jobKey, Value: &job})
 
-	// instance
-	instKey := "instance"
+	// container
+	instKey := "container"
 	newLabels = append(newLabels, &dto.LabelPair{Name: &instKey, Value: &instance})
 
 	// original labels

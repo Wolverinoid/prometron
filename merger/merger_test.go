@@ -36,8 +36,8 @@ func TestMerge_Labels(t *testing.T) {
 	if !strings.Contains(s, `job="api"`) {
 		t.Error("missing job label")
 	}
-	if !strings.Contains(s, `instance="10.0.0.1:8080"`) {
-		t.Error("missing instance label")
+	if !strings.Contains(s, `container="10.0.0.1:8080"`) {
+		t.Error("missing container label")
 	}
 	if !strings.Contains(s, `env="prod"`) {
 		t.Error("missing extra label env")
@@ -79,7 +79,7 @@ func TestMerge_SkipsUnhealthy(t *testing.T) {
 	}
 
 	s := string(out)
-	if strings.Contains(s, `instance="10.0.0.2:8080"`) {
+	if strings.Contains(s, `container="10.0.0.2:8080"`) {
 		t.Error("unhealthy target should not appear in output")
 	}
 }
