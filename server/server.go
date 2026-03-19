@@ -126,20 +126,29 @@ func (s *Server) scrapeJob(ctx context.Context, job *JobState) {
 	// Build scraper.Target list.
 	targets := make([]*scraper.Target, len(discovered))
 	for i, d := range discovered {
-		scheme := "http"
+		// Per-target credentials (from discovery) take priority over job-level scrape.basic_auth.
+		username := d.Username
+		password := d.Password
+		authSource := ""
+		if username != "" {
+			authSource = "discovery"
+		} else if job.cfg.Scrape.BasicAuth.Username != "" {
+			username = job.cfg.Scrape.BasicAuth.Username
+			password = job.cfg.Scrape.BasicAuth.Password
+			authSource = "job"
+		}
 		targets[i] = &scraper.Target{
-			Address:   d.Address,
-			JobName:   job.cfg.Name,
-			ScrapeURL: fmt.Sprintf("%s://%s%s", scheme, d.Address, job.cfg.Scrape.Path),
+			Address:    d.Address,
+			JobName:    job.cfg.Name,
+			ScrapeURL:  fmt.Sprintf("http://%s%s", d.Address, job.cfg.Scrape.Path),
+			Username:   username,
+			Password:   password,
+			AuthSource: authSource,
 		}
 	}
 
 	// Scrape all in parallel.
-	results := job.sc.ScrapeAll(ctx,
-		targets,
-		job.cfg.Scrape.BasicAuth.Username,
-		job.cfg.Scrape.BasicAuth.Password,
-	)
+	results := job.sc.ScrapeAll(ctx, targets)
 
 	job.mu.Lock()
 	job.targets = targets

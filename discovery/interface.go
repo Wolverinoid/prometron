@@ -4,7 +4,9 @@ import "context"
 
 // Target represents a single scrape target.
 type Target struct {
-	Address string // host:port
+	Address  string // host:port
+	Username string // optional HTTP Basic Auth
+	Password string // optional HTTP Basic Auth
 }
 
 // Discoverer resolves a list of targets for a job.

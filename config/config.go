@@ -53,12 +53,13 @@ type JobConfig struct {
 }
 
 type DiscoveryConfig struct {
-	Mode    string   `yaml:"mode"`
-	Service string   `yaml:"service"` // swarm
-	Port    int      `yaml:"port"`    // swarm, dns
-	Targets []string `yaml:"targets"` // static
-	Name    string   `yaml:"name"`    // dns
-	Path    string   `yaml:"path"`    // file
+	Mode      string    `yaml:"mode"`
+	Service   string    `yaml:"service"`    // swarm
+	Port      int       `yaml:"port"`       // swarm, dns
+	Targets   []string  `yaml:"targets"`    // static
+	Name      string    `yaml:"name"`       // dns
+	Path      string    `yaml:"path"`       // file
+	BasicAuth BasicAuth `yaml:"basic_auth"` // static, dns
 }
 
 type JobScrapeConfig struct {

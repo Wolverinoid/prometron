@@ -7,7 +7,7 @@ import (
 
 func TestStatic(t *testing.T) {
 	addrs := []string{"10.0.0.1:8080", "10.0.0.2:8080"}
-	d := NewStatic(addrs)
+	d := NewStatic(addrs, "", "")
 
 	targets, err := d.Targets(context.Background())
 	if err != nil {
@@ -22,12 +22,25 @@ func TestStatic(t *testing.T) {
 }
 
 func TestStaticEmpty(t *testing.T) {
-	d := NewStatic(nil)
+	d := NewStatic(nil, "", "")
 	targets, err := d.Targets(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if len(targets) != 0 {
 		t.Errorf("expected 0 targets, got %d", len(targets))
+	}
+}
+
+func TestStatic_BasicAuth(t *testing.T) {
+	addrs := []string{"10.0.0.1:8080"}
+	d := NewStatic(addrs, "user", "pass")
+
+	targets, err := d.Targets(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if targets[0].Username != "user" || targets[0].Password != "pass" {
+		t.Errorf("expected credentials on target, got user=%q pass=%q", targets[0].Username, targets[0].Password)
 	}
 }

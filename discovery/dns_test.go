@@ -19,7 +19,7 @@ func TestDNS_Success(t *testing.T) {
 	_ = resolver
 
 	// Test with a real hostname that resolves (localhost).
-	d := NewDNS("localhost", 9000)
+	d := NewDNS("localhost", 9000, "", "")
 	targets, err := d.Targets(context.Background())
 	// localhost should resolve; if it doesn't in CI, we accept the stale empty list.
 	if err != nil {
@@ -34,9 +34,23 @@ func TestDNS_Success(t *testing.T) {
 	}
 }
 
+func TestDNS_BasicAuth(t *testing.T) {
+	d := NewDNS("localhost", 9000, "user", "pass")
+	targets, err := d.Targets(context.Background())
+	if err != nil {
+		t.Logf("DNS resolution failed (acceptable in restricted env): %v", err)
+		return
+	}
+	for _, tgt := range targets {
+		if tgt.Username != "user" || tgt.Password != "pass" {
+			t.Errorf("expected credentials on target %s, got user=%q pass=%q", tgt.Address, tgt.Username, tgt.Password)
+		}
+	}
+}
+
 func TestDNS_Stale(t *testing.T) {
 	// A hostname that definitely won't resolve.
-	d := NewDNS("this.host.does.not.exist.invalid", 9000)
+	d := NewDNS("this.host.does.not.exist.invalid", 9000, "", "")
 	// Pre-populate stale list.
 	d.last = []Target{{Address: "1.2.3.4:9000"}}
 

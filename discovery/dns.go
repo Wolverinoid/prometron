@@ -12,6 +12,8 @@ import (
 type DNS struct {
 	hostname string
 	port     int
+	username string
+	password string
 	resolver *net.Resolver
 
 	mu   sync.Mutex
@@ -19,10 +21,13 @@ type DNS struct {
 }
 
 // NewDNS creates a DNS discoverer.
-func NewDNS(hostname string, port int) *DNS {
+// username and password are optional HTTP Basic Auth credentials passed to every resolved target.
+func NewDNS(hostname string, port int, username, password string) *DNS {
 	return &DNS{
 		hostname: hostname,
 		port:     port,
+		username: username,
+		password: password,
 		resolver: net.DefaultResolver,
 	}
 }
@@ -45,7 +50,11 @@ func (d *DNS) Targets(ctx context.Context) ([]Target, error) {
 
 	targets := make([]Target, len(addrs))
 	for i, ip := range addrs {
-		targets[i] = Target{Address: fmt.Sprintf("%s:%d", ip, d.port)}
+		targets[i] = Target{
+			Address:  fmt.Sprintf("%s:%d", ip, d.port),
+			Username: d.username,
+			Password: d.password,
+		}
 	}
 
 	d.mu.Lock()

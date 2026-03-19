@@ -27,7 +27,7 @@ func TestScrape_Success(t *testing.T) {
 		ScrapeURL: srv.URL + "/metrics",
 	}
 
-	result := sc.Scrape(context.Background(), tgt, "", "")
+	result := sc.Scrape(context.Background(), tgt)
 	if !result.Healthy {
 		t.Errorf("expected healthy, got error: %s", result.Err)
 	}
@@ -49,7 +49,7 @@ func TestScrape_Failure(t *testing.T) {
 		ScrapeURL: srv.URL + "/metrics",
 	}
 
-	result := sc.Scrape(context.Background(), tgt, "", "")
+	result := sc.Scrape(context.Background(), tgt)
 	if result.Healthy {
 		t.Error("expected unhealthy result")
 	}
@@ -72,7 +72,7 @@ func TestScrape_Timeout(t *testing.T) {
 		ScrapeURL: srv.URL + "/metrics",
 	}
 
-	result := sc.Scrape(context.Background(), tgt, "", "")
+	result := sc.Scrape(context.Background(), tgt)
 	if result.Healthy {
 		t.Error("expected timeout/unhealthy")
 	}
@@ -92,7 +92,7 @@ func TestScrapeAll_Parallel(t *testing.T) {
 		{Address: "t3", JobName: "test", ScrapeURL: srv.URL + "/metrics"},
 	}
 
-	results := sc.ScrapeAll(context.Background(), targets, "", "")
+	results := sc.ScrapeAll(context.Background(), targets)
 	if len(results) != 3 {
 		t.Fatalf("expected 3 results, got %d", len(results))
 	}
@@ -116,20 +116,22 @@ func TestScrape_BasicAuth(t *testing.T) {
 	defer srv.Close()
 
 	sc := New(5 * time.Second)
+
+	// Without auth — should fail.
 	tgt := &Target{
 		Address:   srv.Listener.Addr().String(),
 		JobName:   "test",
 		ScrapeURL: srv.URL + "/metrics",
 	}
-
-	// Without auth — should fail.
-	r := sc.Scrape(context.Background(), tgt, "", "")
+	r := sc.Scrape(context.Background(), tgt)
 	if r.Healthy {
 		t.Error("expected failure without auth")
 	}
 
-	// With correct auth — should succeed.
-	r = sc.Scrape(context.Background(), tgt, "admin", "secret")
+	// With correct auth on the target — should succeed.
+	tgt.Username = "admin"
+	tgt.Password = "secret"
+	r = sc.Scrape(context.Background(), tgt)
 	if !r.Healthy {
 		t.Errorf("expected success with auth, got: %s", r.Err)
 	}

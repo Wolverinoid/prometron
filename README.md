@@ -114,11 +114,14 @@ jobs:
     discovery:
       mode: static                # required: static | dns | swarm | file
       # mode-specific fields (see Discovery modes below)
+      basic_auth:                 # credentials used by scraper when fetching /metrics (static & dns)
+        username: ""
+        password: ""
     scrape:
       path: /metrics              # scrape path (default: /metrics)
       interval: 15s               # overrides global scrape.interval
       timeout: 5s                 # overrides global scrape.timeout
-      basic_auth:
+      basic_auth:                 # fallback credentials if discovery.basic_auth is not set
         username: admin
         password: secret
     extra_labels:                 # injected into every metric from this job
@@ -136,6 +139,9 @@ discovery:
   targets:
     - 10.0.0.1:8080
     - 10.0.0.2:8080
+  basic_auth:          # optional — sent when scraping these targets
+    username: admin
+    password: secret
 ```
 
 #### `dns` — A-record lookup
@@ -147,6 +153,9 @@ discovery:
   mode: dns
   name: myservice.internal   # hostname to resolve
   port: 9000
+  basic_auth:                # optional — sent when scraping resolved targets
+    username: admin
+    password: secret
 ```
 
 #### `swarm` — Docker Swarm tasks

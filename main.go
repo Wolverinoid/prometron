@@ -60,9 +60,9 @@ func main() {
 func buildDiscoverer(cfg config.DiscoveryConfig) (discovery.Discoverer, error) {
 	switch cfg.Mode {
 	case "static":
-		return discovery.NewStatic(cfg.Targets), nil
+		return discovery.NewStatic(cfg.Targets, cfg.BasicAuth.Username, cfg.BasicAuth.Password), nil
 	case "dns":
-		return discovery.NewDNS(cfg.Name, cfg.Port), nil
+		return discovery.NewDNS(cfg.Name, cfg.Port, cfg.BasicAuth.Username, cfg.BasicAuth.Password), nil
 	case "swarm":
 		return discovery.NewSwarm(cfg.Service, cfg.Port), nil
 	case "file":

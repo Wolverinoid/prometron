@@ -26,11 +26,14 @@ type Target struct {
 	Address   string
 	JobName   string
 	ScrapeURL string
+	Username   string // optional HTTP Basic Auth
+	Password   string // optional HTTP Basic Auth
+	AuthSource string // "discovery", "job", or "" (none)
 
-	mu            sync.Mutex
-	healthy       bool
-	lastScrape    time.Time
-	lastError     string
+	mu             sync.Mutex
+	healthy        bool
+	lastScrape     time.Time
+	lastError      string
 	lastDurationMs int64
 }
 
@@ -86,9 +89,18 @@ func New(timeout time.Duration) *Scraper {
 }
 
 // Scrape fetches metrics from a single target URL with 1 retry on network error.
-func (s *Scraper) Scrape(ctx context.Context, target *Target, basicAuthUser, basicAuthPass string) Result {
+func (s *Scraper) Scrape(ctx context.Context, target *Target) Result {
+	authSource := target.AuthSource
+	if authSource == "" {
+		authSource = "none"
+	}
+	slog.Info("scraping target",
+		"job", target.JobName,
+		"url", target.ScrapeURL,
+		"auth", authSource)
+
 	start := time.Now()
-	body, err := s.doWithRetry(ctx, target.ScrapeURL, basicAuthUser, basicAuthPass)
+	body, err := s.doWithRetry(ctx, target.ScrapeURL, target.Username, target.Password)
 	dur := time.Since(start)
 
 	if err != nil {
@@ -125,14 +137,14 @@ func (s *Scraper) Scrape(ctx context.Context, target *Target, basicAuthUser, bas
 }
 
 // ScrapeAll scrapes all targets in parallel and returns results.
-func (s *Scraper) ScrapeAll(ctx context.Context, targets []*Target, basicAuthUser, basicAuthPass string) []Result {
+func (s *Scraper) ScrapeAll(ctx context.Context, targets []*Target) []Result {
 	results := make([]Result, len(targets))
 	var wg sync.WaitGroup
 	for i, t := range targets {
 		wg.Add(1)
 		go func(idx int, tgt *Target) {
 			defer wg.Done()
-			results[idx] = s.Scrape(ctx, tgt, basicAuthUser, basicAuthPass)
+			results[idx] = s.Scrape(ctx, tgt)
 		}(i, t)
 	}
 	wg.Wait()
