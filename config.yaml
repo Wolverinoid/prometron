@@ -1,0 +1,46 @@
+server:
+  port: 9090
+  tls:
+    enabled: false
+    cert: /certs/tls.crt
+    key: /certs/tls.key
+
+logging:
+  level: info   # debug | info | warn | error
+  format: json  # json | text
+
+scrape:
+  interval: 15s
+  timeout: 5s
+
+jobs:
+  - name: rag_workers
+    discovery:
+      mode: swarm
+      service: stack_rag
+      port: 8000
+    scrape:
+      path: /metrics
+      interval: 15s
+      timeout: 5s
+    extra_labels:
+      environment: production
+      team: backend
+
+  - name: api_servers
+    discovery:
+      mode: static
+      targets:
+        - 10.0.0.1:8080
+        - 10.0.0.2:8080
+
+  - name: some_dns
+    discovery:
+      mode: dns
+      name: myservice.internal
+      port: 9000
+
+  - name: dynamic_targets
+    discovery:
+      mode: file
+      path: /etc/prometron/targets.json

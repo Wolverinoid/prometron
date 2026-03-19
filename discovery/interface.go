@@ -1,0 +1,15 @@
+package discovery
+
+import "context"
+
+// Target represents a single scrape target.
+type Target struct {
+	Address string // host:port
+}
+
+// Discoverer resolves a list of targets for a job.
+type Discoverer interface {
+	// Targets returns the current list of targets.
+	// On error it should return the last known list (stale) and log the error.
+	Targets(ctx context.Context) ([]Target, error)
+}
