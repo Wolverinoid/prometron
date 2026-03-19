@@ -184,6 +184,80 @@ func TestHandleMetrics_JobFilter(t *testing.T) {
 	}
 }
 
+func newTestServerWithAuth(t *testing.T) *Server {
+	t.Helper()
+	cfg := &config.Config{
+		Server: config.ServerConfig{
+			Port: 0,
+			BasicAuth: config.ServerBasicAuth{
+				Enabled:  true,
+				Username: "admin",
+				Password: "secret",
+			},
+		},
+		Scrape: config.ScrapeConfig{
+			Interval: config.Duration{Duration: 100 * time.Millisecond},
+			Timeout:  config.Duration{Duration: 5 * time.Second},
+		},
+		Jobs: []config.JobConfig{},
+	}
+	return New(cfg, map[string]discovery.Discoverer{})
+}
+
+func TestMetricsBasicAuth_NoCredentials(t *testing.T) {
+	srv := newTestServerWithAuth(t)
+
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	w := httptest.NewRecorder()
+	srv.metricsHandler()(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401, got %d", w.Code)
+	}
+	if w.Header().Get("WWW-Authenticate") == "" {
+		t.Error("expected WWW-Authenticate header")
+	}
+}
+
+func TestMetricsBasicAuth_WrongCredentials(t *testing.T) {
+	srv := newTestServerWithAuth(t)
+
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	req.SetBasicAuth("admin", "wrong")
+	w := httptest.NewRecorder()
+	srv.metricsHandler()(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401, got %d", w.Code)
+	}
+}
+
+func TestMetricsBasicAuth_CorrectCredentials(t *testing.T) {
+	srv := newTestServerWithAuth(t)
+
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	req.SetBasicAuth("admin", "secret")
+	w := httptest.NewRecorder()
+	srv.metricsHandler()(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
+}
+
+func TestMetricsBasicAuth_Disabled(t *testing.T) {
+	// Default test server has no auth — should pass without credentials.
+	srv, _ := newTestServer(t)
+
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	w := httptest.NewRecorder()
+	srv.metricsHandler()(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200 without auth, got %d", w.Code)
+	}
+}
+
 func TestScrapeJob_UnhealthyTarget(t *testing.T) {
 	cfg := &config.Config{
 		Server: config.ServerConfig{Port: 0},

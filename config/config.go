@@ -17,8 +17,16 @@ type Config struct {
 }
 
 type ServerConfig struct {
-	Port int       `yaml:"port"`
-	TLS  TLSConfig `yaml:"tls"`
+	Port      int             `yaml:"port"`
+	TLS       TLSConfig       `yaml:"tls"`
+	BasicAuth ServerBasicAuth `yaml:"basic_auth"`
+}
+
+// ServerBasicAuth configures HTTP Basic Auth for the /metrics endpoint.
+type ServerBasicAuth struct {
+	Enabled  bool   `yaml:"enabled"`
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
 }
 
 type TLSConfig struct {

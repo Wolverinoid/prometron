@@ -89,6 +89,10 @@ server:
     enabled: false    # enable HTTPS
     cert: /certs/tls.crt
     key:  /certs/tls.key
+  basic_auth:
+    enabled: false    # protect /metrics with HTTP Basic Auth
+    username: admin
+    password: secret
 
 logging:
   level: info         # debug | info | warn | error  (default: info)
@@ -231,7 +235,7 @@ jobs:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/metrics` | GET | Merged Prometheus text exposition from all jobs. Add `?job=<name>` to filter by job. |
+| `/metrics` | GET | Merged Prometheus text exposition from all jobs. Add `?job=<name>` to filter by job. Protected by Basic Auth when `server.basic_auth.enabled: true`. |
 | `/targets` | GET | JSON list of all jobs and their current targets with health status. |
 | `/health` | GET | Always `200 {"status":"ok"}` — liveness probe. |
 | `/ready` | GET | `200` if at least one target is healthy, `503` otherwise — readiness probe. |

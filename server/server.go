@@ -49,7 +49,7 @@ func New(cfg *config.Config, discoverers map[string]discovery.Discoverer) *Serve
 	s := &Server{cfg: cfg, jobs: jobs}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/metrics", s.handleMetrics)
+	mux.HandleFunc("/metrics", s.metricsHandler())
 	mux.HandleFunc("/targets", s.handleTargets)
 	mux.HandleFunc("/health", s.handleHealth)
 	mux.HandleFunc("/ready", s.handleReady)
@@ -159,6 +159,22 @@ func (s *Server) allResults(filterJob string) []scraper.Result {
 		job.mu.RUnlock()
 	}
 	return out
+}
+
+// metricsHandler returns the /metrics handler, wrapped with Basic Auth if enabled.
+func (s *Server) metricsHandler() http.HandlerFunc {
+	if !s.cfg.Server.BasicAuth.Enabled {
+		return s.handleMetrics
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != s.cfg.Server.BasicAuth.Username || pass != s.cfg.Server.BasicAuth.Password {
+			w.Header().Set("WWW-Authenticate", `Basic realm="prometron"`)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		s.handleMetrics(w, r)
+	}
 }
 
 func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
